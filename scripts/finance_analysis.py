@@ -268,7 +268,8 @@ def build_report(month: str, token: str) -> str:
             ("Checking", "checking"), ("Savings", "savings"),
             ("Home equity", "homeEquity"), ("401(k)", "retirement401k"),
             ("HSA/HRA", "hsaHra"), ("Investments", "investments"),
-            ("529 plan", "plan529"), ("Teamworks equity", "teamworksEquity"),
+            ("529 plan", "plan529"), ("Trump account", "trumpAccount"),
+            ("Teamworks equity", "teamworksEquity"),
         ]
         lines.append("**Assets:**")
         lines.append("| Account | Value |")

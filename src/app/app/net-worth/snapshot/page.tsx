@@ -15,7 +15,6 @@ interface SimpleFormData {
   checkingAccount: string;
   savingsAccount: string;
   hsaHra: string;
-  plan529: string;
   mortgageBalance: string;
   studentLoans: string;
   personalLoans: string;
@@ -37,16 +36,22 @@ interface CalcState {
   homeValue: string;
   accounts401k: AccountRow[];
   investAccounts: AccountRow[];
+  plan529Accounts: AccountRow[];
+  trumpAccounts: AccountRow[];
   teamworksFMV: string;
   teamworksPools: PoolRow[];
 }
 
 const LS_KEY = "nw-calc-state";
 
+type AccountListKey = "accounts401k" | "investAccounts" | "plan529Accounts" | "trumpAccounts";
+
 const defaultCalcState: CalcState = {
   homeValue: "",
   accounts401k: [{ id: 1, label: "401k", amount: "" }],
   investAccounts: [{ id: 1, label: "Brokerage", amount: "" }],
+  plan529Accounts: [{ id: 1, label: "529", amount: "" }],
+  trumpAccounts: [{ id: 1, label: "Trump Account", amount: "" }],
   teamworksFMV: "",
   teamworksPools: [
     { id: 1, label: "Pool 1", options: "" },
@@ -60,7 +65,6 @@ const defaultForm: SimpleFormData = {
   checkingAccount: "",
   savingsAccount: "",
   hsaHra: "",
-  plan529: "",
   mortgageBalance: "",
   studentLoans: "",
   personalLoans: "",
@@ -192,7 +196,6 @@ export default function NetWorthSnapshotPage() {
               checkingAccount: snap.checking?.toString() ?? "",
               savingsAccount: snap.savings?.toString() ?? "",
               hsaHra: snap.hsaHra?.toString() ?? "",
-              plan529: snap.plan529?.toString() ?? "",
               mortgageBalance: snap.mortgageBalance?.toString() ?? "",
               studentLoans: snap.studentLoans?.toString() ?? "",
               personalLoans: snap.personalLoans?.toString() ?? "",
@@ -202,7 +205,12 @@ export default function NetWorthSnapshotPage() {
             const dbAccounts401k = snap.accounts401kJson ? JSON.parse(snap.accounts401kJson) : null;
             const dbInvestAccounts = snap.investAccountsJson ? JSON.parse(snap.investAccountsJson) : null;
             const dbPools = snap.teamworksPoolsJson ? JSON.parse(snap.teamworksPoolsJson) : null;
+            const db529 = snap.plan529AccountsJson ? JSON.parse(snap.plan529AccountsJson) : null;
+            const dbTrump = snap.trumpAccountsJson ? JSON.parse(snap.trumpAccountsJson) : null;
             const hasDbSubFields = dbAccounts401k || dbInvestAccounts || dbPools;
+            // 529 used to be a single field: seed one row with the stored total until per-child rows exist.
+            const plan529Accounts: AccountRow[] = db529 ?? [{ id: 1, label: "529", amount: snap.plan529 ? String(snap.plan529) : "" }];
+            const trumpAccounts: AccountRow[] = dbTrump ?? [{ id: 1, label: "Trump Account", amount: snap.trumpAccount ? String(snap.trumpAccount) : "" }];
 
             if (hasDbSubFields) {
               const storedEquity = snap.homeEquity ?? 0;
@@ -213,11 +221,13 @@ export default function NetWorthSnapshotPage() {
                   : (storedEquity + storedMortgage) > 0 ? String(storedEquity + storedMortgage) : "",
                 accounts401k: dbAccounts401k ?? defaultCalcState.accounts401k,
                 investAccounts: dbInvestAccounts ?? defaultCalcState.investAccounts,
+                plan529Accounts,
+                trumpAccounts,
                 teamworksFMV: snap.teamworksFMV != null ? String(snap.teamworksFMV) : "",
                 teamworksPools: dbPools ?? defaultCalcState.teamworksPools,
               });
             } else if (savedCalc) {
-              setCalc(savedCalc);
+              setCalc({ ...savedCalc, plan529Accounts, trumpAccounts });
             } else {
               // First-time: reverse-calculate home value and seed single accounts
               const storedEquity = snap.homeEquity ?? 0;
@@ -228,6 +238,8 @@ export default function NetWorthSnapshotPage() {
                   : "",
                 accounts401k: [{ id: 1, label: "401k", amount: snap.retirement401k?.toString() ?? "" }],
                 investAccounts: [{ id: 1, label: "Brokerage", amount: snap.investments?.toString() ?? "" }],
+                plan529Accounts,
+                trumpAccounts,
                 teamworksFMV: "",
                 teamworksPools: defaultCalcState.teamworksPools,
               });
@@ -248,6 +260,8 @@ export default function NetWorthSnapshotPage() {
   const homeEquity = parseNum(calc.homeValue) - parseNum(form.mortgageBalance);
   const total401k = calc.accounts401k.reduce((s, a) => s + parseNum(a.amount), 0);
   const totalInvest = calc.investAccounts.reduce((s, a) => s + parseNum(a.amount), 0);
+  const total529 = calc.plan529Accounts.reduce((s, a) => s + parseNum(a.amount), 0);
+  const totalTrump = calc.trumpAccounts.reduce((s, a) => s + parseNum(a.amount), 0);
   const fmv = parseNum(calc.teamworksFMV);
   const totalTeamworks = calc.teamworksPools.reduce((s, p) => s + parseNum(p.options) * fmv, 0);
 
@@ -258,7 +272,8 @@ export default function NetWorthSnapshotPage() {
     total401k +
     parseNum(form.hsaHra) +
     totalInvest +
-    parseNum(form.plan529) +
+    total529 +
+    totalTrump +
     totalTeamworks;
 
   const totalLiabilities =
@@ -274,46 +289,34 @@ export default function NetWorthSnapshotPage() {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
-  function updateAccount401k(id: number, field: "label" | "amount", value: string) {
+  function updateAccount(list: AccountListKey, id: number, field: "label" | "amount", value: string) {
     setCalc((prev) => ({
       ...prev,
-      accounts401k: prev.accounts401k.map((a) => a.id === id ? { ...a, [field]: value } : a),
+      [list]: prev[list].map((a) => (a.id === id ? { ...a, [field]: value } : a)),
     }));
   }
 
-  function addAccount401k() {
+  function addAccount(list: AccountListKey) {
     setCalc((prev) => ({
       ...prev,
-      accounts401k: [...prev.accounts401k, { id: Date.now(), label: "", amount: "" }],
+      [list]: [...prev[list], { id: Date.now(), label: "", amount: "" }],
     }));
   }
 
-  function removeAccount401k(id: number) {
+  function removeAccount(list: AccountListKey, id: number) {
     setCalc((prev) => ({
       ...prev,
-      accounts401k: prev.accounts401k.filter((a) => a.id !== id),
+      [list]: prev[list].filter((a) => a.id !== id),
     }));
   }
 
-  function updateInvestAccount(id: number, field: "label" | "amount", value: string) {
-    setCalc((prev) => ({
-      ...prev,
-      investAccounts: prev.investAccounts.map((a) => a.id === id ? { ...a, [field]: value } : a),
-    }));
-  }
-
-  function addInvestAccount() {
-    setCalc((prev) => ({
-      ...prev,
-      investAccounts: [...prev.investAccounts, { id: Date.now(), label: "", amount: "" }],
-    }));
-  }
-
-  function removeInvestAccount(id: number) {
-    setCalc((prev) => ({
-      ...prev,
-      investAccounts: prev.investAccounts.filter((a) => a.id !== id),
-    }));
+  function accountRowProps(list: AccountListKey) {
+    return {
+      rows: calc[list],
+      onUpdate: (id: number, field: "label" | "amount", value: string) => updateAccount(list, id, field, value),
+      onAdd: () => addAccount(list),
+      onRemove: (id: number) => removeAccount(list, id),
+    };
   }
 
   function updatePool(id: number, field: "label" | "options", value: string) {
@@ -361,7 +364,8 @@ export default function NetWorthSnapshotPage() {
         retirement401k: total401k,
         hsaHra: parseNum(form.hsaHra),
         investments: totalInvest,
-        plan529: parseNum(form.plan529),
+        plan529: total529,
+        trumpAccount: totalTrump,
         teamworksEquity: totalTeamworks,
         mortgageBalance: parseNum(form.mortgageBalance),
         studentLoans: parseNum(form.studentLoans),
@@ -370,6 +374,8 @@ export default function NetWorthSnapshotPage() {
         homeValue: parseNum(calc.homeValue) || null,
         accounts401kJson: JSON.stringify(calc.accounts401k),
         investAccountsJson: JSON.stringify(calc.investAccounts),
+        plan529AccountsJson: JSON.stringify(calc.plan529Accounts),
+        trumpAccountsJson: JSON.stringify(calc.trumpAccounts),
         teamworksPoolsJson: JSON.stringify(calc.teamworksPools),
         teamworksFMV: parseNum(calc.teamworksFMV) || null,
       };
@@ -382,7 +388,8 @@ export default function NetWorthSnapshotPage() {
         const err = await res.json().catch(() => ({}));
         throw new Error(err?.error ?? "Failed to save snapshot");
       }
-      toast.success("Snapshot saved successfully");
+      const saved = await res.json();
+      toast.success(saved?.updated ? `Updated existing snapshot for ${form.date}` : "Snapshot saved successfully");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save snapshot");
     } finally {
@@ -419,7 +426,7 @@ export default function NetWorthSnapshotPage() {
         <ImportDialog
           apiUrl="/api/import/net-worth"
           title="Import Net Worth History"
-          description="Upload a CSV or Excel file with your historical net worth snapshots. Columns: Date, Checking, Savings, Home Equity, 401K, HSA/HRA, Investments, 529 Plan, Teamworks, Mortgage Balance, Student Loans, Personal Loans."
+          description="Upload a CSV or Excel file with your historical net worth snapshots. Columns: Date, Checking, Savings, Home Equity, 401K, HSA/HRA, Investments, 529 Plan, Trump Account, Teamworks, Mortgage Balance, Student Loans, Personal Loans."
           templateUrl="/templates/net-worth-template.csv"
           triggerLabel="Import Historical Data"
           triggerVariant="outline"
@@ -486,10 +493,7 @@ export default function NetWorthSnapshotPage() {
               <div className="space-y-2 rounded-md border border-dashed border-border p-3">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">401k / Retirement</p>
                 <MultiAccountRows
-                  rows={calc.accounts401k}
-                  onUpdate={updateAccount401k}
-                  onAdd={addAccount401k}
-                  onRemove={removeAccount401k}
+                  {...accountRowProps("accounts401k")}
                   addLabel="Add account"
                   total={total401k}
                 />
@@ -511,10 +515,7 @@ export default function NetWorthSnapshotPage() {
               <div className="space-y-2 rounded-md border border-dashed border-border p-3">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Investments</p>
                 <MultiAccountRows
-                  rows={calc.investAccounts}
-                  onUpdate={updateInvestAccount}
-                  onAdd={addInvestAccount}
-                  onRemove={removeInvestAccount}
+                  {...accountRowProps("investAccounts")}
                   addLabel="Add account"
                   total={totalInvest}
                 />
@@ -526,10 +527,16 @@ export default function NetWorthSnapshotPage() {
                 )}
               </div>
 
-              {/* 529 */}
-              <div className="flex items-center gap-3">
-                <label className="w-44 shrink-0 text-sm text-muted-foreground">529 Plan</label>
-                <DollarInput value={form.plan529} onChange={(v) => handleChange("plan529", v)} min="0" />
+              {/* 529 — one row per child */}
+              <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">529 Plans</p>
+                <MultiAccountRows {...accountRowProps("plan529Accounts")} addLabel="Add child" total={total529} />
+              </div>
+
+              {/* Trump Account — one row per child */}
+              <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Trump Accounts</p>
+                <MultiAccountRows {...accountRowProps("trumpAccounts")} addLabel="Add child" total={totalTrump} />
               </div>
 
               {/* Teamworks Equity — pools × FMV */}

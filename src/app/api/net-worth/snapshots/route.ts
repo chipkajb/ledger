@@ -15,7 +15,8 @@ function computeTotals(data: Record<string, number>) {
     (data.hsaHra ?? 0) +
     (data.investments ?? 0) +
     (data.plan529 ?? 0) +
-    (data.teamworksEquity ?? 0);
+    (data.teamworksEquity ?? 0) +
+    (data.trumpAccount ?? 0);
 
   const totalLiabilities =
     (data.mortgageBalance ?? 0) +
@@ -77,9 +78,26 @@ export async function POST(req: NextRequest) {
   const totals = computeTotals(body);
   const db = getDb();
 
+  // One snapshot per date: saving on an existing date updates it in place.
+  const { id: _ignored, ...values } = body;
+  const [existing] = await db
+    .select({ id: netWorthSnapshots.id })
+    .from(netWorthSnapshots)
+    .where(eq(netWorthSnapshots.snapshotDate, values.snapshotDate))
+    .limit(1);
+
+  if (existing) {
+    const [snap] = await db
+      .update(netWorthSnapshots)
+      .set({ ...values, ...totals })
+      .where(eq(netWorthSnapshots.id, existing.id))
+      .returning();
+    return NextResponse.json({ ...snap, updated: true });
+  }
+
   const [snap] = await db
     .insert(netWorthSnapshots)
-    .values({ ...body, ...totals })
+    .values({ ...values, ...totals })
     .returning();
 
   return NextResponse.json(snap, { status: 201 });

@@ -37,6 +37,7 @@ interface Snapshot {
   hsaHra: number;
   investments: number;
   plan529: number;
+  trumpAccount: number;
   teamworksEquity: number;
   mortgageBalance: number;
   studentLoans: number;
@@ -66,6 +67,7 @@ const ASSET_COLORS: Record<string, string> = {
   hsaHra: "#ec4899",
   investments: "#06b6d4",
   plan529: "#84cc16",
+  trumpAccount: "#6366f1",
   teamworksEquity: "#f97316",
 };
 
@@ -77,6 +79,7 @@ const ASSET_LABELS: Record<string, string> = {
   hsaHra: "HSA/HRA",
   investments: "Investments",
   plan529: "529 Plan",
+  trumpAccount: "Trump Account",
   teamworksEquity: "Teamworks",
 };
 
@@ -237,6 +240,7 @@ export default function NetWorthHistoryPage() {
       hsaHra: s.hsaHra,
       investments: s.investments,
       plan529: s.plan529,
+      trumpAccount: s.trumpAccount,
       teamworksEquity: s.teamworksEquity,
       mortgageBalance: s.mortgageBalance,
       studentLoans: s.studentLoans,
@@ -273,7 +277,7 @@ export default function NetWorthHistoryPage() {
   function setEditField(field: keyof Snapshot, value: string) {
     const numericFields = [
       "checking", "savings", "homeEquity", "retirement401k", "hsaHra",
-      "investments", "plan529", "teamworksEquity", "mortgageBalance",
+      "investments", "plan529", "trumpAccount", "teamworksEquity", "mortgageBalance",
       "studentLoans", "personalLoans",
     ];
     setEditValues((prev) => ({
@@ -411,7 +415,7 @@ export default function NetWorthHistoryPage() {
           <ImportDialog
             apiUrl="/api/import/net-worth"
             title="Import Net Worth Snapshots"
-            description="Upload a CSV or Excel file. Expected columns: Date, Checking, Savings, Home Equity, 401K, HSA/HRA, Investments, 529 Plan, Teamworks, Mortgage Balance, Student Loans, Personal Loans."
+            description="Upload a CSV or Excel file. Expected columns: Date, Checking, Savings, Home Equity, 401K, HSA/HRA, Investments, 529 Plan, Trump Account, Teamworks, Mortgage Balance, Student Loans, Personal Loans."
             templateUrl="/templates/net-worth-template.csv"
             triggerLabel="Import CSV/XLSX"
             onSuccess={() => { loadTable(); loadCharts(); }}
@@ -770,6 +774,7 @@ export default function NetWorthHistoryPage() {
                         { label: "HSA/HRA", key: "hsaHra" as keyof Snapshot },
                         { label: "Investments", key: "investments" as keyof Snapshot },
                         { label: "529 Plan", key: "plan529" as keyof Snapshot },
+                        { label: "Trump Account", key: "trumpAccount" as keyof Snapshot },
                         { label: "Teamworks", key: "teamworksEquity" as keyof Snapshot },
                         { label: "Mortgage", key: "mortgageBalance" as keyof Snapshot },
                         { label: "Student Loans", key: "studentLoans" as keyof Snapshot },
@@ -810,7 +815,7 @@ export default function NetWorthHistoryPage() {
                                   className="h-7 w-36 text-xs"
                                 />
                               </td>
-                              {(["checking", "savings", "homeEquity", "retirement401k", "hsaHra", "investments", "plan529", "teamworksEquity", "mortgageBalance", "studentLoans", "personalLoans"] as (keyof Snapshot)[]).map((field) => (
+                              {(["checking", "savings", "homeEquity", "retirement401k", "hsaHra", "investments", "plan529", "trumpAccount", "teamworksEquity", "mortgageBalance", "studentLoans", "personalLoans"] as (keyof Snapshot)[]).map((field) => (
                                 <td key={field} className="whitespace-nowrap px-2 py-1">
                                   <Input
                                     type="number"
@@ -857,6 +862,7 @@ export default function NetWorthHistoryPage() {
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.hsaHra)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.investments)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.plan529)}</td>
+                              <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.trumpAccount ?? 0)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.teamworksEquity)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.mortgageBalance)}</td>
                               <td className="whitespace-nowrap px-3 py-2">{formatCurrency(s.studentLoans)}</td>

@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
     "HSA/HRA": r.hsaHra,
     Investments: r.investments,
     "529 Plan": r.plan529,
+    "Trump Account": r.trumpAccount,
     "Teamworks Equity": r.teamworksEquity,
     "Mortgage Balance": r.mortgageBalance,
     "Student Loans": r.studentLoans,

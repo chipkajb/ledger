@@ -904,6 +904,7 @@ const NW_FIELDS = [
   { key: "hsaHra", csvKey: "HSA/HRA", defaultLabel: "HSA/HRA", type: "Asset" },
   { key: "investments", csvKey: "Investments", defaultLabel: "Investments", type: "Asset" },
   { key: "plan529", csvKey: "529 Plan", defaultLabel: "529 Plan", type: "Asset" },
+  { key: "trumpAccount", csvKey: "Trump Account", defaultLabel: "Trump Account", type: "Asset" },
   { key: "teamworksEquity", csvKey: "Teamworks", defaultLabel: "Teamworks", type: "Asset" },
   { key: "mortgageBalance", csvKey: "Mortgage Balance", defaultLabel: "Mortgage Balance", type: "Liability" },
   { key: "studentLoans", csvKey: "Student Loans", defaultLabel: "Student Loans", type: "Liability" },

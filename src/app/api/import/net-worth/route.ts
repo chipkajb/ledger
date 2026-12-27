@@ -13,7 +13,7 @@ export const runtime = "nodejs";
  *
  * Expected columns (case-insensitive):
  *   Date, Checking, Savings, Home Equity, 401K (or Retirement), HSA/HRA,
- *   Investments, 529 Plan (or 529), Teamworks (or Teamworks Equity),
+ *   Investments, 529 Plan (or 529), Trump Account (or Trump), Teamworks (or Teamworks Equity),
  *   Mortgage Balance (or Mortgage), Student Loans, Personal Loans
  *
  * Total Assets, Total Liabilities, Net Worth are computed automatically.
@@ -54,9 +54,9 @@ export async function POST(req: NextRequest) {
   const insertSnap = db.$client.prepare(`
     INSERT OR IGNORE INTO net_worth_snapshots
     (snapshot_date, checking, savings, home_equity, retirement_401k, hsa_hra,
-     investments, plan_529, teamworks_equity, mortgage_balance, student_loans,
+     investments, plan_529, trump_account, teamworks_equity, mortgage_balance, student_loans,
      personal_loans, total_assets, total_liabilities, net_worth)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   let imported = 0;
@@ -78,18 +78,19 @@ export async function POST(req: NextRequest) {
       const hsaHra = getNum(row, "hsa", "hra");
       const investments = getNum(row, "investment");
       const plan529 = getNum(row, "529");
+      const trumpAccount = getNum(row, "trump");
       const teamworksEquity = getNum(row, "teamworks");
       const mortgageBalance = getNum(row, "mortgage");
       const studentLoans = getNum(row, "student");
       const personalLoans = getNum(row, "personal loan", "personalloan");
 
-      const totalAssets = checking + savings + homeEquity + retirement401k + hsaHra + investments + plan529 + teamworksEquity;
+      const totalAssets = checking + savings + homeEquity + retirement401k + hsaHra + investments + plan529 + trumpAccount + teamworksEquity;
       const totalLiabilities = mortgageBalance + studentLoans + personalLoans;
       const netWorth = totalAssets - totalLiabilities;
 
       insertSnap.run(
         dateStr, checking, savings, homeEquity, retirement401k, hsaHra,
-        investments, plan529, teamworksEquity, mortgageBalance, studentLoans,
+        investments, plan529, trumpAccount, teamworksEquity, mortgageBalance, studentLoans,
         personalLoans, totalAssets, totalLiabilities, netWorth
       );
       imported++;
