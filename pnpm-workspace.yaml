@@ -1,2 +1,8 @@
 packages:
   - "."
+
+# pnpm 10+ blocks dependency build scripts unless allowed; newer versions fail the install.
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  unrs-resolver: true
