@@ -37,6 +37,12 @@ export function getDb() {
         sqlite.exec("ALTER TABLE net_worth_snapshots ADD COLUMN teamworks_pools_json TEXT");
       if (!nwColNames.includes("teamworks_fmv"))
         sqlite.exec("ALTER TABLE net_worth_snapshots ADD COLUMN teamworks_fmv REAL");
+      if (!nwColNames.includes("trump_account"))
+        sqlite.exec("ALTER TABLE net_worth_snapshots ADD COLUMN trump_account REAL NOT NULL DEFAULT 0");
+      if (!nwColNames.includes("plan_529_accounts_json"))
+        sqlite.exec("ALTER TABLE net_worth_snapshots ADD COLUMN plan_529_accounts_json TEXT");
+      if (!nwColNames.includes("trump_accounts_json"))
+        sqlite.exec("ALTER TABLE net_worth_snapshots ADD COLUMN trump_accounts_json TEXT");
     }
 
     _db = drizzle(sqlite, { schema });

@@ -92,6 +92,7 @@ db.exec(`
     investments REAL NOT NULL DEFAULT 0,
     plan_529 REAL NOT NULL DEFAULT 0,
     teamworks_equity REAL NOT NULL DEFAULT 0,
+    trump_account REAL NOT NULL DEFAULT 0,
     mortgage_balance REAL NOT NULL DEFAULT 0,
     student_loans REAL NOT NULL DEFAULT 0,
     personal_loans REAL NOT NULL DEFAULT 0,
