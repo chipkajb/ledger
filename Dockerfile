@@ -9,16 +9,16 @@ FROM base AS deps
 WORKDIR /app
 
 # Install pnpm
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.31.0
 
 # include .pnpmfile.cjs so pnpmfileChecksum in the lockfile matches (see pnpm-lock.yaml)
-COPY package.json pnpm-lock.yaml* .pnpmfile.cjs* ./
+COPY package.json pnpm-lock.yaml* .pnpmfile.cjs* pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # Stage 3: Build
 FROM base AS builder
 WORKDIR /app
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.31.0
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
